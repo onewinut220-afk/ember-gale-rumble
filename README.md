@@ -9,11 +9,23 @@ A complete, original two-player fighting game for the make.fun bounty
 
 Bounty: [https://make.fun/bounty/best-two-player-fighting-game-20261129-1200](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200)
 
-At dusk on a rooftop dojo, Ember the ember monk and Gale the storm rogue
-settle it. Best of 3 rounds, 60 seconds on the clock. Jabs are fast and
-short, kicks hit harder and farther, and a full meter buys a fireball or a
-wind slash that crosses the whole roof. Block to eat only chip damage, jump
-to clear the low blows, and watch the meter — specials win rounds.
+Submission title: **EMBER & GALE — the ember monk and the storm rogue settle
+a ten-year debt on the rooftop dojo at dusk: fire against wind, best of three.**
+
+Ten years ago Gale stole the dojo's storm bell. Tonight, on the rooftop at
+dusk, Ember takes it back. Two fighters, one roof, best of 3 rounds on a
+60-second clock: Ember the ember monk (fireball special, heavy kicks) against
+Gale the storm rogue (wind-slash special, fast jabs). Jabs are fast and short,
+kicks hit harder and farther, and a full meter buys a special that crosses
+the whole roof. Hits stop the action for a frame, blocks eat only chip
+damage, KOs play out in slow motion — and the CPU plays Gale when no second
+player is around, so the game plays solo too.
+
+Counts: 2 fighters with distinct silhouettes, moves and specials · 1 rooftop
+stage at dusk · best-of-3 rounds, 60 seconds each · hit-stop, screen shake,
+KO slow-mo, blockstun/hitstun, projectiles that cancel · synthesized WebAudio
+(punch thuds, block clicks, fireball whooshes, round bell, KO boom) · 4
+staged screenshots of the game's own code.
 
 ## How to play
 
@@ -60,8 +72,8 @@ round ends with a winner, restart with R):
 
 | File | Scene |
 | --- | --- |
-| `1-start.jpg` | Title screen over the rooftop at dusk |
-| `2-play.jpg` | Mid-round: HUD (health bars, round pips, timer, meters), Ember jabbing Gale |
+| `1-start.jpg` | Cover: Ember's kick lands on Gale — sparks, a big "-9", Gale's health bar depleted |
+| `2-play.jpg` | Mid-round: HUD (health bars, round pips, timer, meters), Ember's jab caught on Gale's guard — blue block sparks, big "BLOCK" |
 | `3-special.jpg` | Ember's fireball and Gale's wind slash crossing mid-screen |
 | `4-ko.jpg` | K.O.! — Gale down, Ember takes the round |
 
