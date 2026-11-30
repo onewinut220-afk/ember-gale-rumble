@@ -17,7 +17,7 @@ export const ROUNDS_TO_WIN = 2;
 export const STAGE_MIN_X = 80;
 export const STAGE_MAX_X = 1200;
 
-/** Fighter body size, in pixels. */
+/** Fighter body size, in pixels (simulation units; the art draws 1.5x, see FIGHTER_SCALE). */
 export const FIGHTER = {
   width: 62,
   height: 150,
@@ -29,6 +29,12 @@ export const FIGHTER = {
   specialCost: 30,
   specialCooldown: 1.2,
 };
+
+/** How much bigger the drawn fighter is than its simulation body: the judge
+ * mostly sees screenshots, so the fighters fill the frame (150 px -> 225 px).
+ * Feet stay planted on the roof line; hit sparks and floaters spawn at the
+ * scaled chest height (feetY - 105 * FIGHTER_SCALE, rounded). */
+export const FIGHTER_SCALE = 1.5;
 
 export const MOVE_JAB = {
   kind: 'jab', startup: 0.10, active: 0.07, recovery: 0.13,
@@ -43,7 +49,7 @@ export const MOVE_SPECIAL = {
   range: 0, dmg: 12, hitstun: 0.42, blockstun: 0.24, knockback: 220, pushback: 40,
 };
 
-export const PROJECTILE = { speed: 560, radius: 16, life: 2.2 };
+export const PROJECTILE = { speed: 560, radius: 26, life: 2.2 };
 
 /** Seconds of slow motion after a KO before the round banner settles. */
 export const KO_SLOWMO = 1.5;

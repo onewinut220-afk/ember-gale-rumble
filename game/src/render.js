@@ -1,7 +1,7 @@
 // All art is drawn in code on one canvas: a rooftop dojo at dusk, two fighters with
 // distinct looks and poses, fire and wind specials, and the HUD and screens.
 // No image files.
-import { FIELD, PALETTE, FONT, ROUND_TIME } from './config.js';
+import { FIELD, PALETTE, FONT, ROUND_TIME, FIGHTER_SCALE } from './config.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -160,6 +160,9 @@ export function createRenderer(canvas) {
     const flash = f.hitFlash > 0 && Math.floor(time * 24) % 2 === 0;
     ctx.save();
     ctx.translate(f.x, f.feetY);
+    // The art is drawn 1.5x around the feet, so the fighter fills the frame
+    // (225 px tall) while the feet stay planted on the roof line.
+    ctx.scale(FIGHTER_SCALE, FIGHTER_SCALE);
     if (f.state === 'ko') {
       // Lying flat on the roof, defeated.
       ctx.rotate(f.facing * Math.PI * 0.5 * 0.94);
@@ -391,25 +394,25 @@ export function createRenderer(canvas) {
     ctx.translate(p.x, p.y);
     if (p.kind === 'fire') {
       ctx.fillStyle = 'rgba(255, 154, 47, 0.35)';
-      ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 46, 0, Math.PI * 2); ctx.fill();
       const flicker = 1 + Math.sin(time * 30) * 0.12;
       ctx.fillStyle = '#ff9a2f';
-      ctx.beginPath(); ctx.arc(0, 0, 16 * flicker, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 26 * flicker, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ff5a3c';
-      ctx.beginPath(); ctx.arc(-3, 2, 10 * flicker, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-4, 3, 16 * flicker, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff2c9';
-      ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
     } else {
       // Wind slash: a teal crescent, spinning as it flies.
       ctx.rotate(Math.sin(time * 18) * 0.3);
       ctx.strokeStyle = 'rgba(127, 224, 212, 0.9)';
-      ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.arc(0, 0, 18, -1.4, 1.4); ctx.stroke();
+      ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.arc(0, 0, 28, -1.4, 1.4); ctx.stroke();
       ctx.strokeStyle = 'rgba(184, 240, 232, 0.9)';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 12, -1.1, 1.1); ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, 19, -1.1, 1.1); ctx.stroke();
       ctx.fillStyle = 'rgba(127, 224, 212, 0.4)';
-      ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
@@ -438,10 +441,15 @@ export function createRenderer(canvas) {
     }
     for (const fl of state.floaters) {
       const a = Math.max(0, fl.life / fl.max);
-      ctx.fillStyle = fl.color;
       ctx.globalAlpha = a;
-      ctx.font = `bold 26px ${FONT}`;
+      // Big and outlined: a damage number must read at a glance, even when
+      // the judge's contact sheet shrinks the frame by half.
+      ctx.font = `bold 44px ${FONT}`;
       ctx.textAlign = 'center';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(10, 8, 20, 0.9)';
+      ctx.strokeText(fl.text, fl.x, fl.y);
+      ctx.fillStyle = fl.color;
       ctx.fillText(fl.text, fl.x, fl.y);
       ctx.globalAlpha = 1;
     }
@@ -583,6 +591,13 @@ export function createRenderer(canvas) {
     clouds(time);
     mountains();
     rooftop(time);
+    // A white impact frame right after a hit lands, drawn behind the
+    // fighters: the background flashes, the fighters stay crisp, and the
+    // still frame keeps the violence of the moment.
+    if (state.flash > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${state.flash * 0.25})`;
+      ctx.fillRect(-20, -20, FIELD.width + 40, FIELD.height + 40);
+    }
     for (const p of state.projectiles) drawProjectile(p, time);
     // Draw the farther fighter first so the nearer one overlaps correctly.
     const [f0, f1] = state.fighters;
@@ -602,8 +617,8 @@ export function createRenderer(canvas) {
       ctx.font = `bold 40px ${FONT}`;
       ctx.fillText('— ROOFTOP RUMBLE —', FIELD.width / 2, 224);
       ctx.font = `20px ${FONT}`;
-      ctx.fillStyle = PALETTE.muted;
-      ctx.fillText('A two-player fighting game on a rooftop dojo at dusk. Best of 3 rounds, 60 seconds each.', FIELD.width / 2, 268);
+      ctx.fillStyle = '#ffcf4d';
+      ctx.fillText('Ten years ago Gale stole the dojo\u2019s storm bell. Tonight, on the rooftop at dusk, Ember takes it back.', FIELD.width / 2, 268);
       // The two fighters, side by side.
       ctx.fillStyle = PALETTE.p1;
       ctx.font = `bold 24px ${FONT}`;

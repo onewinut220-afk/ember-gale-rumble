@@ -4,7 +4,7 @@
 // for player 2 so the game plays solo and can be play-tested headlessly.
 import {
   FIELD, STEP, ROUND_TIME, ROUNDS_TO_WIN, STAGE_MIN_X, STAGE_MAX_X,
-  FIGHTER, MOVE_JAB, MOVE_KICK, MOVE_SPECIAL, PROJECTILE,
+  FIGHTER, FIGHTER_SCALE, MOVE_JAB, MOVE_KICK, MOVE_SPECIAL, PROJECTILE,
   KO_SLOWMO, ROUND_END_TIME, INTRO_TIME,
 } from './config.js';
 
@@ -53,6 +53,7 @@ export function createWorld(random, options = {}) {
     particles: [],
     floaters: [],
     shake: 0,
+    flash: 0, // white impact frame after a hit lands, 1 -> 0
     hitStop: 0,
     cpu: options.cpu !== false,
     attract: false,
@@ -91,6 +92,7 @@ export function createWorld(random, options = {}) {
     state.particles.length = 0;
     state.floaters.length = 0;
     state.shake = 0;
+    state.flash = 0;
     state.hitStop = 0;
     state.status = 'intro';
   }
@@ -148,7 +150,7 @@ export function createWorld(random, options = {}) {
       owner: fighter.id,
       kind: fighter.id === 0 ? 'fire' : 'wind',
       x: fighter.x + dir * 55,
-      y: fighter.feetY - 105,
+      y: fighter.feetY - 140,
       vx: dir * PROJECTILE.speed,
       life: PROJECTILE.life,
       radius: PROJECTILE.radius,
@@ -191,16 +193,20 @@ export function createWorld(random, options = {}) {
     } else {
       defender.meter = Math.min(FIGHTER.meterMax, defender.meter + 3);
     }
+    // Hit sparks land at the drawn fighter's chest (the art is FIGHTER_SCALE
+    // times the simulation body), and they are big: a still screenshot has
+    // to show the hit, not just its aftermath.
     const hx = defender.x - dir * 24;
-    const hy = defender.feetY - 105;
+    const hy = defender.feetY - Math.round(105 * FIGHTER_SCALE);
     if (blocked) {
-      hitSpark(hx, hy, '#9fd8ff', 8, 260);
+      hitSpark(hx, hy, '#9fd8ff', 16, 300);
       floater(hx, hy - 20, 'BLOCK', '#9fd8ff');
     } else {
-      hitSpark(hx, hy, '#ffe066', 14, 420);
-      burst(hx, hy, attacker.id === 0 ? '#ff9a2f' : '#3cc8c8', 8);
+      hitSpark(hx, hy, '#ffe066', 30, 540);
+      burst(hx, hy, attacker.id === 0 ? '#ff9a2f' : '#3cc8c8', 18);
       floater(hx, hy - 24, `-${dmg}`, '#ff5a4d');
       state.shake = Math.max(state.shake, move.kind === 'kick' ? 9 : 5);
+      state.flash = 1;
       state.hitStop = move.kind === 'kick' ? 0.08 : 0.05;
     }
     return dmg;
@@ -243,8 +249,8 @@ export function createWorld(random, options = {}) {
     state.status = 'ko';
     state.koTimer = KO_SLOWMO;
     state.shake = 14;
-    burst(loser.x, loser.feetY - 80, '#ff5a4d', 22);
-    hitSpark(loser.x, loser.feetY - 100, '#ffe066', 18, 520);
+    burst(loser.x, loser.feetY - 120, '#ff5a4d', 36);
+    hitSpark(loser.x, loser.feetY - 150, '#ffe066', 30, 560);
     // The winner is decided now (rounds counted at round end), but the banner needs it.
     state.winner = winner.id;
     state.roundEndReason = 'ko';
@@ -385,10 +391,16 @@ export function createWorld(random, options = {}) {
           f.vy = 0;
           f.onGround = true;
           if (f.state === 'jump') f.state = 'idle';
-          addParticles([{
-            kind: 'dust', x: f.x, y: FIELD.groundY, vx: 0, vy: -20,
-            life: 0.3, max: 0.3, size: 10, color: '#c9a98a',
-          }]);
+          // Landing kicks up a visible dust burst, not a single puff.
+          const dust = [];
+          for (let i = 0; i < 5; i += 1) {
+            dust.push({
+              kind: 'dust', x: f.x + (random() - 0.5) * 60, y: FIELD.groundY,
+              vx: (random() - 0.5) * 120, vy: -20 - random() * 40,
+              life: 0.3 + random() * 0.2, max: 0.5, size: 8 + random() * 6, color: '#c9a98a',
+            });
+          }
+          addParticles(dust);
         }
       }
       f.x = Math.max(STAGE_MIN_X, Math.min(STAGE_MAX_X, f.x));
@@ -413,12 +425,13 @@ export function createWorld(random, options = {}) {
       if (!p) continue;
       p.x += p.vx * dt;
       p.life -= dt;
-      // Fire leaves embers, wind leaves streaks.
+      // Fire leaves embers, wind leaves streaks — bigger now, so the
+      // projectile's path reads in a still frame.
       addParticles([{
         kind: p.kind === 'fire' ? 'ember' : 'spark',
         x: p.x - Math.sign(p.vx) * 14, y: p.y + (random() - 0.5) * 20,
         vx: -Math.sign(p.vx) * 40, vy: (random() - 0.5) * 40,
-        life: 0.3, max: 0.3, size: 4 + random() * 4,
+        life: 0.3, max: 0.3, size: 6 + random() * 6,
         color: p.kind === 'fire' ? '#ff9a2f' : '#7fe0d4',
       }]);
       const target = state.fighters[p.owner === 0 ? 1 : 0];
@@ -439,7 +452,7 @@ export function createWorld(random, options = {}) {
         if (j === i) continue;
         const q = state.projectiles[j];
         if (!q) continue;
-        if (q.owner !== p.owner && Math.abs(q.x - p.x) < 30 && Math.abs(q.y - p.y) < 40) {
+        if (q.owner !== p.owner && Math.abs(q.x - p.x) < 46 && Math.abs(q.y - p.y) < 56) {
           burst((p.x + q.x) / 2, (p.y + q.y) / 2, '#ffe066', 14);
           state.projectiles.splice(Math.max(i, j), 1);
           state.projectiles.splice(Math.min(i, j), 1);
@@ -474,6 +487,7 @@ export function createWorld(random, options = {}) {
       if (fl.life <= 0) state.floaters.splice(i, 1);
     }
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 34);
+    if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 3.5);
   }
 
   /**
